@@ -14,8 +14,9 @@ const LINKS = [
 const flat = (groups) => groups.flatMap((g) => g.links.map((l) => l.url));
 const sites = (groups) => groups.map((g) => g.site);
 
-test('exposes the five sort modes with appearance first', () => {
-  assert.deepEqual(SORT_MODES.map((m) => m.id), ['appearance', 'alpha', 'site-grouped', 'site-az', 'site-count']);
+test('exposes the seven sort modes in dropdown order', () => {
+  assert.deepEqual(SORT_MODES.map((m) => m.id),
+    ['appearance', 'alpha', 'repeats', 'site-grouped', 'site-az', 'site-count', 'site-repeats']);
   for (const m of SORT_MODES) assert.equal(typeof m.label, 'string');
 });
 
@@ -83,4 +84,39 @@ test('does not mutate the input array', () => {
 test('empty input gives no groups', () => {
   assert.deepEqual(sortLinks([], 'appearance'), []);
   assert.deepEqual(sortLinks([], 'site-az'), []);
+});
+
+// Fixture with varied duplicate counts (count = ×N badge).
+const REP = [
+  mk('https://a.com/1', 'a.com', 0, 1),
+  mk('https://b.com/1', 'b.com', 1, 3),
+  mk('https://a.com/2', 'a.com', 2, 5),
+  mk('https://c.com/1', 'c.com', 3, 3),
+  mk('https://b.com/2', 'b.com', 4, 2),
+  mk('https://a.com/3', 'a.com', 5, 3),
+];
+
+test('repeats: ungrouped, highest ×N first', () => {
+  const groups = sortLinks(REP, 'repeats');
+  assert.deepEqual(sites(groups), [null]);
+  assert.deepEqual(groups[0].links.map((l) => l.count), [5, 3, 3, 3, 2, 1]);
+});
+
+test('repeats: equal counts keep page order', () => {
+  const groups = sortLinks(REP, 'repeats');
+  assert.deepEqual(groups[0].links.map((l) => l.index), [2, 1, 3, 5, 4, 0]);
+});
+
+test('site-repeats: groups by first appearance, links by ×N within each group', () => {
+  const groups = sortLinks(REP, 'site-repeats');
+  assert.deepEqual(sites(groups), ['a.com', 'b.com', 'c.com']);
+  assert.deepEqual(groups[0].links.map((l) => l.url), ['https://a.com/2', 'https://a.com/3', 'https://a.com/1']);
+  assert.deepEqual(groups[1].links.map((l) => l.url), ['https://b.com/1', 'https://b.com/2']);
+});
+
+test('site-repeats: equal counts within a group keep page order', () => {
+  const links = [mk('https://a.com/x', 'a.com', 0, 2), mk('https://a.com/y', 'a.com', 1, 2)];
+  const groups = sortLinks(links, 'site-repeats');
+  assert.deepEqual(sites(groups), ['a.com']);
+  assert.deepEqual(groups[0].links.map((l) => l.index), [0, 1]);
 });
