@@ -59,6 +59,8 @@
 :root[data-theme="light"] { color-scheme: light; }
 
 * { box-sizing: border-box; }
+/* Components set their own display; make the hidden attribute always win. */
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -78,7 +80,7 @@ body {
   display: flex; align-items: center; justify-content: space-between;
   padding-top: 20px; padding-bottom: 8px;
 }
-.brand-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin: 0; font-size: inherit; font-weight: inherit; }
 .brand { font-size: 1.25rem; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
 .tagline { color: var(--muted); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -148,6 +150,15 @@ body {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .results { margin-bottom: 48px; }
+
+.about { max-width: 68ch; margin: 56px 0 64px; padding-top: 28px; border-top: 1px solid var(--border); color: var(--muted); }
+.about h2 { color: var(--text); font-size: 1.05rem; margin: 28px 0 8px; }
+.about h2:first-child { margin-top: 0; }
+.about h3 { color: var(--text); font-size: 0.95rem; margin: 18px 0 4px; }
+.about p, .about ol { margin: 0 0 10px; }
+.about ol { padding-left: 1.3em; }
+.about li { margin-bottom: 4px; }
+.about code { font-family: var(--mono); font-size: 0.88em; }
 .group { margin-bottom: 14px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
 .group-head {
   display: flex; justify-content: space-between; gap: 12px;
