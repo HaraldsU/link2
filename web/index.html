@@ -4,7 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>link2 · External Link Lister</title>
+  <title>link2 · External Link Lister – every outgoing link</title>
+  <meta name="description" content="Paste any URL to list every external link on that page, in order. Sort by site or by repeats, filter the list, and copy all outgoing links in one click.">
+  <link rel="canonical" href="{{SITE_URL}}/">
+  <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131315" media="(prefers-color-scheme: dark)">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="link2">
+  <meta property="og:title" content="link2 · External Link Lister">
+  <meta property="og:description" content="List every external link on any web page. Sort, filter and copy them in one click.">
+  <meta property="og:url" content="{{SITE_URL}}/">
+  <meta property="og:image" content="{{SITE_URL}}/web/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="link2: External Link Lister">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "link2",
+    "alternateName": "External Link Lister",
+    "url": "{{SITE_URL}}/",
+    "description": "Lists every external (outgoing) link on a web page, in order of appearance, with sorting by site or repeats, filtering and one-click copy.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript"
+  }
+  </script>
   <script>
     // Apply a saved explicit theme before first paint (no flash).
     try {
@@ -12,17 +41,27 @@
       if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css">
-  <script type="module" src="main.js"></script>
+  <link rel="icon" href="/web/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/web/apple-touch-icon.png">
+  <link rel="stylesheet" href="/web/styles.css">
+  <script type="module" src="/web/main.js"></script>
+  <!-- Fetch the whole module graph in parallel instead of one level at a time -->
+  <link rel="modulepreload" href="/web/app.js">
+  <link rel="modulepreload" href="/src/core/extract.js">
+  <link rel="modulepreload" href="/src/core/classify.js">
+  <link rel="modulepreload" href="/src/core/site.js">
+  <link rel="modulepreload" href="/src/core/sort.js">
+  <link rel="modulepreload" href="/src/core/filter.js">
+  <link rel="modulepreload" href="/src/core/input.js">
+  <link rel="modulepreload" href="/src/fetchers/worker.js">
+  <link rel="modulepreload" href="/src/platform/storage.js">
 </head>
 <body>
   <header class="top">
-    <div class="brand-wrap">
-      <h1 class="brand">link2</h1>
+    <h1 class="brand-wrap">
+      <span class="brand">link2</span>
       <span class="tagline">External Link Lister</span>
-    </div>
+    </h1>
     <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
       <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -56,6 +95,27 @@
     <p id="page-info" class="page-info" hidden></p>
     <div id="status" class="status" role="status" aria-live="polite"></div>
     <div id="results" class="results"></div>
+    <noscript><p class="status error">link2 needs JavaScript to list links. Please enable it and reload.</p></noscript>
+
+    <section class="about" aria-labelledby="about-title">
+      <h2 id="about-title">Find every external link on a page</h2>
+      <p>link2 lists every outgoing link on a web page — the links that point to a different website — in the order they appear. Use it to audit outbound links, check a page's sources and references, or collect the sites a page links to.</p>
+
+      <h2>How it works</h2>
+      <ol>
+        <li>Paste a page URL and press Enter. You can leave out <code>https://</code>.</li>
+        <li>link2 downloads the page's HTML and keeps only links to other websites. Repeated links are collapsed into one row with a ×N count.</li>
+        <li>Sort by order of appearance, alphabetically, by repeats or by site, filter the list, and copy every URL in one click.</li>
+      </ol>
+
+      <h2>Questions</h2>
+      <h3>What counts as an external link?</h3>
+      <p>A link to a different site. Subdomains such as <code>blog.example.com</code> count as the same site as <code>example.com</code>, unless you turn on “Treat subdomains as separate sites”.</p>
+      <h3>Why are some links missing?</h3>
+      <p>link2 reads the page's HTML as the server sends it. Links that the page adds later with JavaScript are not included.</p>
+      <h3>Does link2 keep the pages I check?</h3>
+      <p>No. The page is fetched when you ask for it, the links are extracted in your browser, and link2 doesn't store a copy of the page or its links.</p>
+    </section>
   </main>
 </body>
 </html>
