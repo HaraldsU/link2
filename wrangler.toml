@@ -2,6 +2,16 @@ name = "link2"
 main = "worker/index.js"
 compatibility_date = "2025-09-01"
 
+# Custom domain: Cloudflare creates the DNS records and certificates on deploy.
+# www is attached too, and canonical/SITE_URL point at the bare domain.
+routes = [
+  { pattern = "link2.dev", custom_domain = true },
+  { pattern = "www.link2.dev", custom_domain = true },
+]
+# Turn off the link2.<subdomain>.workers.dev address so it doesn't compete
+# with link2.dev in search results.
+workers_dev = false
+
 # Serve the repo root as static assets so web/ and src/ share an origin
 # (the UI imports src/core/* directly, no build step). .assetsignore hides the rest.
 [assets]
@@ -12,8 +22,6 @@ binding = "ASSETS"
 run_worker_first = ["/api/*", "/", "/web/", "/web/index.html", "/robots.txt", "/sitemap.xml"]
 
 # Canonical site URL used in <link rel="canonical">, og:url, og:image, robots.txt
-# and sitemap.xml. Set it once you add a custom domain, so the workers.dev
-# address doesn't compete with it in search results. If unset, the domain that
-# served the request is used.
-# [vars]
-# SITE_URL = "https://your-domain.example"
+# and sitemap.xml. If unset, the domain that served the request is used.
+[vars]
+SITE_URL = "https://link2.dev"
