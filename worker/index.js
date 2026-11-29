@@ -112,14 +112,60 @@ export async function handleFetch(request, deps = {}) {
   }
 }
 
+// ---------- SEO routes ----------
+
+/** Canonical origin: env.SITE_URL when set (custom domain), else the request's origin. */
+const siteUrl = (env, url) => String(env?.SITE_URL || url.origin).replace(/\/+$/, '');
+
+async function servePage(request, env, site) {
+  // Serve web/index.html at "/" and fill in absolute URLs (canonical, og:*).
+  const res = await env.ASSETS.fetch(new Request(new URL('/web/', request.url), request));
+  if (!res.ok) return res;
+  const html = (await res.text()).replaceAll('{{SITE_URL}}', site);
+  const headers = new Headers(res.headers);
+  headers.delete('content-length');
+  headers.delete('etag');
+  return new Response(html, { status: 200, headers });
+}
+
+const robotsTxt = (site) => `User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: ${site}/sitemap.xml
+`;
+
+const sitemapXml = (site) => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${site}/</loc></url>
+</urlset>
+`;
+
+const text = (body, type) =>
+  new Response(body, { headers: { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'public, max-age=3600' } });
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/fetch') {
-      if (request.method !== 'GET') return json(405, { error: 'Use GET.' });
-      return handleFetch(request);
+    const site = siteUrl(env, url);
+
+    switch (url.pathname) {
+      case '/api/fetch': {
+        const res = request.method === 'GET' ? await handleFetch(request) : json(405, { error: 'Use GET.' });
+        res.headers.set('x-robots-tag', 'noindex');
+        return res;
+      }
+      case '/':
+        return servePage(request, env, site);
+      case '/web/':
+      case '/web/index.html':
+        return Response.redirect(`${url.origin}/${url.search}`, 301);
+      case '/robots.txt':
+        return text(robotsTxt(site), 'text/plain');
+      case '/sitemap.xml':
+        return text(sitemapXml(site), 'application/xml');
+      default:
+        return env.ASSETS.fetch(request);
     }
-    if (url.pathname === '/') return Response.redirect(`${url.origin}/web/${url.search}`, 302);
-    return env.ASSETS.fetch(request);
   },
 };

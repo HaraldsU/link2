@@ -130,10 +130,82 @@ test('default export routes /api/fetch to the handler and the rest to assets', a
   assert.equal(api400.status, 400);
 });
 
-test('root path redirects to the web UI, preserving the query string', async () => {
-  const res = await worker.fetch(new Request('https://lister.test/?url=example.com'), { ASSETS: { fetch: never } });
-  assert.equal(res.status, 302);
-  assert.equal(res.headers.get('location'), 'https://lister.test/web/?url=example.com');
+// --- SEO routes -------------------------------------------------------------
+const PAGE = '<html><head><link rel="canonical" href="{{SITE_URL}}/"><meta property="og:image" content="{{SITE_URL}}/web/og-image.png"></head></html>';
+const assets = (seen = []) => ({
+  fetch: async (req) => {
+    const path = new URL(req.url).pathname;
+    seen.push(path);
+    if (path === '/web/') return new Response(PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-length': String(PAGE.length), etag: '"abc"' } });
+    return new Response(`asset:${path}`);
+  },
+});
+
+test('the home page is served at / with 200 (not a redirect)', async () => {
+  const seen = [];
+  const res = await worker.fetch(new Request('https://lister.test/'), { ASSETS: assets(seen) });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.deepEqual(seen, ['/web/']);
+});
+
+test('the home page fills {{SITE_URL}} from the request origin by default', async () => {
+  const body = await (await worker.fetch(new Request('https://lister.test/'), { ASSETS: assets() })).text();
+  assert.equal(body.includes('{{SITE_URL}}'), false);
+  assert.match(body, /<link rel="canonical" href="https:\/\/lister\.test\/">/);
+  assert.match(body, /content="https:\/\/lister\.test\/web\/og-image\.png"/);
+});
+
+test('SITE_URL from env wins over the request origin (trailing slash ignored)', async () => {
+  const env = { ASSETS: assets(), SITE_URL: 'https://link2.example/' };
+  const body = await (await worker.fetch(new Request('https://link2.workers.dev/'), env)).text();
+  assert.match(body, /href="https:\/\/link2\.example\/"/);
+});
+
+test('the rewritten home page drops stale length/etag headers', async () => {
+  const res = await worker.fetch(new Request('https://lister.test/'), { ASSETS: assets() });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-length'), null);
+  assert.equal(res.headers.get('etag'), null);
+});
+
+test('/?url=… shares are served as the same page (canonical consolidates them)', async () => {
+  const res = await worker.fetch(new Request('https://lister.test/?url=example.com'), { ASSETS: assets() });
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /href="https:\/\/lister\.test\/"/);
+});
+
+test('/web/ and /web/index.html permanently redirect to /, keeping the query', async () => {
+  for (const path of ['/web/', '/web/index.html']) {
+    const res = await worker.fetch(new Request(`https://lister.test${path}?url=a.com`), { ASSETS: { fetch: never } });
+    assert.equal(res.status, 301, path);
+    assert.equal(res.headers.get('location'), 'https://lister.test/?url=a.com');
+  }
+});
+
+test('robots.txt allows the site, blocks the API, and points at the sitemap', async () => {
+  const res = await worker.fetch(new Request('https://lister.test/robots.txt'), { ASSETS: { fetch: never } });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/plain/);
+  const body = await res.text();
+  assert.match(body, /^User-agent: \*$/m);
+  assert.match(body, /^Disallow: \/api\/$/m);
+  assert.match(body, /^Sitemap: https:\/\/lister\.test\/sitemap\.xml$/m);
+});
+
+test('sitemap.xml lists the canonical home URL', async () => {
+  const env = { ASSETS: { fetch: never }, SITE_URL: 'https://link2.example' };
+  const res = await worker.fetch(new Request('https://lister.test/sitemap.xml'), env);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /application\/xml/);
+  const body = await res.text();
+  assert.match(body, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.match(body, /<loc>https:\/\/link2\.example\/<\/loc>/);
+});
+
+test('API responses are marked noindex', async () => {
+  const res = await worker.fetch(new Request('https://lister.test/api/fetch'), {});
+  assert.equal(res.headers.get('x-robots-tag'), 'noindex');
 });
 
 test('non-GET methods on the API give 405', async () => {
