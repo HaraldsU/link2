@@ -39,6 +39,10 @@ test('controls are labelled and Options starts closed', () => {
   assert.match(tagWithId(html, 'filter'), /aria-label="/);
 });
 
+test('popup.html turns off DNS lookups for listed links', () => {
+  assert.match(read('extension/popup.html'), /<meta http-equiv="x-dns-prefetch-control" content="off">/);
+});
+
 test('popup code never injects HTML or uses the network', () => {
   const files = ['popup.js', 'theme.js', ...readdirSync(new URL('extension/lib/', root)).map((f) => `lib/${f}`)];
   for (const f of files) {

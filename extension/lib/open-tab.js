@@ -1,16 +1,20 @@
 // Opens links in background tabs, left to right in click order.
 
 export function createTabOpener(tabs, sourceTab) {
-  let opened = 0;
-  return async function openTab(url) {
-    const index = sourceTab.index + 1 + opened;
-    opened += 1; // before awaiting, so quick clicks get separate positions
-    try {
-      await tabs.create({ url, active: false, index });
-    } catch (err) {
-      opened -= 1;
-      throw err;
-    }
+  let next = sourceTab.index + 1;
+  let queue = Promise.resolve();
+
+  async function create(url) {
+    // openerTabId keeps the link in the source tab's Firefox container.
+    const tab = await tabs.create({ url, active: false, index: next, openerTabId: sourceTab.id });
+    next = tab.index + 1; // the browser moves tabs past pinned ones, so use the real position
+  }
+
+  // One at a time: each position depends on where the previous tab landed.
+  return function openTab(url) {
+    const result = queue.then(() => create(url));
+    queue = result.catch(() => {});
+    return result;
   };
 }
 
