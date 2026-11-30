@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs';
 const root = new URL('../../', import.meta.url);
 const lines = (file) => readFileSync(new URL(file, root), 'utf8').split('\n').map((l) => l.trim());
 
-test('.assetsignore excludes extension, scripts, dist, docs and .superpowers', () => {
+test('.assetsignore excludes extension, scripts, dist, docs and local tool folders', () => {
   const entries = lines('.assetsignore');
-  for (const name of ['extension', 'scripts', 'dist', 'docs', '.superpowers']) assert.ok(entries.includes(name), `${name} is not excluded`);
+  for (const name of ['extension', 'scripts', 'dist', 'docs', '.superpowers', '.claude']) assert.ok(entries.includes(name), `${name} is not excluded`);
 });
 
 test('.gitignore excludes dist/', () => {
