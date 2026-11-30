@@ -1,0 +1,9 @@
+{
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "link2@link2.dev",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  }
+}
