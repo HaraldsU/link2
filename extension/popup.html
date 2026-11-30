@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <title>link2</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header class="head">
+    <img src="icons/icon-48.png" width="20" height="20" alt="">
+    <h1 class="brand">link2</h1>
+    <span id="host" class="host"></span>
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    </button>
+  </header>
+
+  <div class="controls">
+    <div class="bar">
+      <input id="filter" type="search" placeholder="Filter links…" aria-label="Filter links" autocomplete="off" spellcheck="false" disabled>
+      <button id="options-btn" class="btn plain" type="button" aria-controls="options" aria-expanded="false" disabled>Options</button>
+      <button id="copy-btn" class="btn" type="button" disabled>Copy all</button>
+    </div>
+    <div id="options" class="options" hidden>
+      <label class="field"><span>Sort</span><select id="sort"></select></label>
+      <label class="check"><input id="dupes" type="checkbox"> Show duplicates</label>
+      <label class="check"><input id="subs" type="checkbox"> Treat subdomains as separate sites</label>
+    </div>
+    <div id="count" class="count" aria-live="polite" hidden></div>
+  </div>
+
+  <div id="status" class="status" role="status"></div>
+  <main id="list" class="list"></main>
+</body>
+</html>

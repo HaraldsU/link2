@@ -6,9 +6,13 @@
   "scripts": {
     "test": "node --test 'test/**/*.test.js'",
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "build:ext": "node scripts/build-extension.js",
+    "lint:ext": "npm run build:ext && web-ext lint -s dist/firefox",
+    "package:ext": "npm run build:ext && web-ext build -s dist/firefox -a dist -n link2-firefox.zip -o && web-ext build -s dist/chromium -a dist -n link2-chromium.zip -o"
   },
   "devDependencies": {
+    "web-ext": "^10.8.0",
     "wrangler": "^4.169.1"
   }
 }
