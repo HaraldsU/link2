@@ -4,9 +4,9 @@ import { classifyLinks } from '../src/core/classify.js';
 import { filterLinks } from '../src/core/filter.js';
 import { sortLinks, SORT_MODES } from '../src/core/sort.js';
 import { createStorage } from '../src/platform/storage.js';
-import { createTabReader } from './lib/read-tab.js';
+import { createTabReader, dropNoscript } from './lib/read-tab.js';
 import { createTabOpener, isPlainClick } from './lib/open-tab.js';
-import { shortUrl, rowTitle, countLine, errorMessage, normalizePrefs } from './lib/view.js';
+import { shortUrl, rowTitle, countLine, listMessage, errorMessage, normalizePrefs } from './lib/view.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props, ...children) => {
@@ -46,7 +46,7 @@ ui.theme.addEventListener('click', () => {
 
 // ---------- state ----------
 const prefs = normalizePrefs(await storage.get('prefs', null));
-let page = null; // { raw, baseHref, finalUrl }
+let page = null; // { raw, baseHref, finalUrl, partial }
 let openTab = null;
 let visible = []; // links currently shown, in display order (for Copy all)
 
@@ -81,9 +81,7 @@ function render() {
   ui.count.textContent = countLine(shown.length, all.length, prefs.sort);
   ui.copy.disabled = visible.length === 0;
 
-  if (all.length === 0) setStatus('', 'No external links found on this page.');
-  else if (shown.length === 0) setStatus('', 'No links match the filter.');
-  else setStatus('', '');
+  setStatus('', listMessage({ total: all.length, shown: shown.length, partial: page.partial }));
 
   const frag = document.createDocumentFragment();
   for (const g of groups) {
@@ -128,9 +126,11 @@ ui.copy.addEventListener('click', async () => {
 // ---------- start ----------
 setStatus('', 'Reading page…');
 try {
-  const { html, finalUrl, tab } = await createTabReader(chrome)();
-  const { links, baseHref } = collectLinks(new DOMParser().parseFromString(html, 'text/html'));
-  page = { raw: links, baseHref, finalUrl };
+  const { html, finalUrl, partial, tab } = await createTabReader(chrome)();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  dropNoscript(doc);
+  const { links, baseHref } = collectLinks(doc);
+  page = { raw: links, baseHref, finalUrl, partial };
   openTab = createTabOpener(chrome.tabs, tab);
   ui.host.textContent = new URL(finalUrl).hostname;
   ui.filter.disabled = false;

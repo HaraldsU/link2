@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shortUrl, rowTitle, countLine, errorMessage, normalizePrefs } from '../../extension/lib/view.js';
+import { shortUrl, rowTitle, countLine, errorMessage, listMessage, normalizePrefs } from '../../extension/lib/view.js';
 
 test('shortUrl drops the scheme and a leading www.', () => {
   assert.equal(shortUrl('https://www.W3.org/TR/?a=1#b'), 'W3.org/TR/?a=1#b');
@@ -31,4 +31,14 @@ test('normalizePrefs falls back to defaults for anything invalid', () => {
     assert.deepEqual(normalizePrefs(raw), defaults);
   }
   assert.deepEqual(normalizePrefs({ sort: 'alpha', showDuplicates: true, extra: 1 }), { ...defaults, sort: 'alpha', showDuplicates: true });
+});
+
+test('listMessage explains empty and partial lists', () => {
+  const partial = 'This page is still loading, so some links may be missing.';
+  assert.equal(listMessage({ total: 5, shown: 5, partial: false }), '');
+  assert.equal(listMessage({ total: 0, shown: 0, partial: false }), 'No external links found on this page.');
+  assert.equal(listMessage({ total: 5, shown: 0, partial: false }), 'No links match the filter.');
+  assert.equal(listMessage({ total: 5, shown: 0, partial: true }), 'No links match the filter.');
+  assert.equal(listMessage({ total: 5, shown: 5, partial: true }), partial);
+  assert.equal(listMessage({ total: 0, shown: 0, partial: true }), partial);
 });

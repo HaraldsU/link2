@@ -1,6 +1,6 @@
 # link2 browser extension: design
 
-Status: awaiting approval. Items marked **(call)** are Claude's proposals; everything else was decided by the owner or follows from the existing project.
+Status: approved and built. Items marked **(call)** are Claude's proposals; everything else was decided by the owner or follows from the existing project.
 
 ## Intent
 Offer link2 as a browser extension on stores that don't charge to publish. The user clicks the toolbar icon and gets every external link on the page they are viewing. The owner didn't state a further goal.
@@ -53,6 +53,7 @@ The owner picked A. It stays in this repo.
 |---|---|
 | Reading | Reading page… |
 | No links | No external links found on this page. |
+| Page still loading after 3 s | This page is still loading, so some links may be missing. |
 | No match | No links match the filter. |
 | Not an http(s) page | link2 works on regular web pages. Open a website and try again. |
 | Browser refuses access | Your browser doesn't let extensions read this page. |
@@ -63,7 +64,7 @@ The owner picked A. It stays in this repo.
 3. The popup parses the HTML with `DOMParser`, which runs no scripts, then uses `collectLinks`, `classifyLinks`, `filterLinks` and `sortLinks`.
 4. Page content is only ever inserted with `textContent` or as a link property, never as HTML.
 
-Links inside frames and shadow DOM are not included.
+Links inside frames, shadow DOM and `<noscript>` are not included. If the page hasn't loaded after 3 seconds, it is read as it is.
 
 **Permissions:** `activeTab` and `scripting` only. No background script, content scripts or host permissions.
 
